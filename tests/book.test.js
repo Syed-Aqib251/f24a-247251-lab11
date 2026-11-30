@@ -65,6 +65,63 @@ test("Bolt counter against real MongoDB", async (t) => {
         { name: "Bilal", boxes: 4, money: 324 }
       ]);
     });
+
+    await t.test("Empty name and a word are refused without changing Money 567", async () => {
+      const before = (await request()).data;
+      for (const [body, message] of [
+        [{ name: "", boxes: 1 }, "Type a name."],
+        [{ name: "  ", boxes: 1 }, "Type a name."],
+        [{ name: "Ali", boxes: "two" }, "Type a number."],
+        [{ name: "Ali", boxes: "" }, "Type a number."],
+        [{ name: "Ali", boxes: "3" }, "Type a number."],
+        [{ name: "Ali", boxes: 0 }, "Type a number."],
+        [{ name: "Ali", boxes: -1 }, "Type a number."],
+        [{ name: "Ali", boxes: 1.5 }, "Type a number."],
+        [{ name: "Ali", boxes: Number.MAX_SAFE_INTEGER }, "Type a number."]
+      ]) {
+        const reply = await request("POST", body);
+        assert.equal(reply.status, 400);
+        assert.equal(reply.data.error, message);
+      }
+      assert.deepEqual((await request()).data, before);
+    });
+
+    await t.test("Unknown names, unknown paths and bad bodies include the roll", async () => {
+      const missing = await request("PUT", { name: "Nida", boxes: 2 });
+      assert.equal(missing.status, 404);
+      assert.equal(missing.data.error, "That name is not on the counter.");
+      assert.equal((await request("GET", undefined, "/nope")).status, 404);
+      const text = await request("POST", "two", "/bolts", true);
+      assert.equal(text.status, 400);
+      assert.equal(text.data.error, "Send JSON.");
+      const malformed = await fetch(base + "/bolts", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{broken"
+      });
+      assert.equal(malformed.status, 400);
+      assert.deepEqual(await malformed.json(), { roll: "247251", error: "Send JSON." });
+      assert.equal((await request()).data.sum, 567);
+    });
+
+    await t.test("Ali adds 3 boxes and Money becomes 810", async () => {
+      const added = await request("POST", { name: "Ali", boxes: 3 });
+      assert.equal(added.status, 201);
+      assert.equal(added.data.sum, 810);
+      assert.equal(added.data.rows.length, 4);
+      assert.equal(added.data.rows.find((row) => row.name === "Ali").money, 243);
+      const duplicate = await request("POST", { name: "Ali", boxes: 3 });
+      assert.equal(duplicate.status, 409);
+      assert.equal((await request()).data.sum, 810);
+    });
+
+    await t.test("The new sale survives a restart without seeding", async () => {
+      const before = (await request()).data;
+      await stopServer(server);
+      server = await startServer();
+      const after = (await request()).data;
+      assert.deepEqual(after, before);
+      assert.equal(after.sum, 810);
+      assert.equal(after.rows.find((row) => row.name === "Ali").boxes, 3);
+    });
   } finally {
     if (server) await stopServer(server);
     if (client.topology?.isConnected()) await client.db(testDatabase).dropDatabase();
