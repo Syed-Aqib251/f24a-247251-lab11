@@ -1,0 +1,30 @@
+{
+  "name": "f24a-247251-lab11",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab 11 bolt counter with React, Express and persistent MongoDB storage",
+  "main": "server.js",
+  "scripts": {
+    "database": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/database.ps1",
+    "seed": "node seed.js",
+    "server": "node server.js",
+    "client": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "author": "Syed Aqib Hassan Hashmi (247251)",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "mongodb": "^7.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.0"
+  }
+}
