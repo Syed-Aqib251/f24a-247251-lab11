@@ -122,6 +122,33 @@ test("Bolt counter against real MongoDB", async (t) => {
       assert.equal(after.sum, 810);
       assert.equal(after.rows.find((row) => row.name === "Ali").boxes, 3);
     });
+
+    await t.test("Change sets Noor to 6 in the same document and Money becomes 1215", async () => {
+      const noorId = (await request()).data.rows.find((row) => row.name === "Noor")._id;
+      const changed = await request("PUT", { name: "Noor", boxes: 6 });
+      assert.equal(changed.status, 200);
+      assert.equal(changed.data.sum, 1215);
+      const noor = changed.data.rows.filter((row) => row.name === "Noor");
+      assert.equal(noor.length, 1);
+      assert.equal(noor[0]._id, noorId);
+      assert.equal(noor[0].boxes, 6);
+      assert.equal(noor[0].money, 486);
+      assert.equal(await client.db(testDatabase).collection("bolts").countDocuments({ name: "Noor" }), 1);
+      const badChange = await request("PUT", { name: "Noor", boxes: "two" });
+      assert.equal(badChange.status, 400);
+      assert.equal((await request()).data.sum, 1215);
+    });
+
+    await t.test("Noor is 6 boxes after a restart", async () => {
+      const before = (await request()).data;
+      await stopServer(server);
+      server = await startServer();
+      const after = (await request()).data;
+      assert.deepEqual(after, before);
+      assert.equal(after.sum, 1215);
+      assert.equal(after.rows.find((row) => row.name === "Noor").boxes, 6);
+      assert.equal(after.rows.find((row) => row.name === "Ali").boxes, 3);
+    });
   } finally {
     if (server) await stopServer(server);
     if (client.topology?.isConnected()) await client.db(testDatabase).dropDatabase();

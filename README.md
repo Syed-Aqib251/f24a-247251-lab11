@@ -7,6 +7,8 @@ Lab 11 — Express, MongoDB, and the shop page
 Roll digit **1** gives project **1**, colour **green**, and a box price of **81** (80 + 1).
 The React page reads the book from Express; MongoDB stores each customer's boxes and money.
 
+![The bolt counter after restarting Express](docs/after-restart.jpg)
+
 ## Start on Windows
 
 Requires Node.js 22.12+ (tested with Node 24) and npm.
@@ -91,5 +93,10 @@ npm run build
 
 MongoDB must be running for the integration checks. They use a separate temporary database,
 never the normal `boltshop` book. The Vite production output is written to `dist`.
+
+Verified on 30 November 2026: all 8 Node test results passed (7 scenario checks and their parent),
+and the Vite production build passed. Browser checks confirmed the two validation messages,
+Money 810 after Ali, and Money 1215 with one Noor document after restarting Express.
+Screenshots of the morning, validation, Ali sale and final restart are in `docs/`.
 
 Repository: https://github.com/Syed-Aqib251/f24a-247251-lab11
